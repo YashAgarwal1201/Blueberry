@@ -5,26 +5,43 @@ import { authClient } from '@/lib/auth-client'
 import { useAuthStore } from '@/stores/authStore'
 import { Loader2, Check, X } from 'lucide-vue-next'
 import GoBackButton from '@/components/GoBackButton.vue'
+import { resolveSafeRedirect } from '@/utils/safeRedirect'
 
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
 
+function navigateAfterLogin() {
+  // When redirected here by @better-auth/oauth-provider, the signed OAuth query
+  // params (client_id, response_type, sig, ...) are directly on /login.
+  if (route.query.client_id && route.query.sig) {
+    const idx = route.fullPath.indexOf('?')
+    const qs = idx >= 0 ? route.fullPath.slice(idx) : ''
+    router.replace(`/oauth/consent${qs}`)
+    return
+  }
+
+  const target = resolveSafeRedirect(route.query.redirect)
+  if (target.external) {
+    window.location.href = target.url
+  } else {
+    router.replace(target.url)
+  }
+}
+
 watchEffect(() => {
   if (authStore.isAuthenticated) {
-    const redirect = (route.query.redirect as string) || '/'
-    router.replace(redirect)
+    navigateAfterLogin()
   }
 })
 
 const backRoute = computed(() => {
-  if (route.query.redirect && typeof route.query.redirect === 'string') {
-    if (route.query.redirect === '/watchlist' || route.query.redirect.startsWith('/settings/')) {
-      return '/'
-    }
-    return route.query.redirect
+  const target = resolveSafeRedirect(route.query.redirect)
+  if (target.external) return '/'
+  if (target.url === '/watchlist' || target.url.startsWith('/settings/')) {
+    return '/'
   }
-  return '/profile'
+  return target.url === '/' ? '/profile' : target.url
 })
 
 const email = ref('')
@@ -75,8 +92,7 @@ const handleLogin = async () => {
       if (signInError) {
         error.value = signInError.message || 'Login failed'
       } else {
-        const redirect = (route.query.redirect as string) || '/'
-        router.push(redirect)
+        navigateAfterLogin()
       }
     }
   } catch (err: unknown) {

@@ -6,6 +6,7 @@
  * 2. query.wikidata.org (SPARQL endpoint)
  */
 
+import axios from "axios";
 import crypto from "crypto";
 
 const WIKIDATA_API_URL = "https://www.wikidata.org/w/api.php";
@@ -43,65 +44,68 @@ export function wikimediaCommonsUrl(filename: string): string {
   return `https://upload.wikimedia.org/wikipedia/commons/${hash[0]}/${hash.substring(0, 2)}/${encodeURIComponent(normalized)}`;
 }
 
+interface WikidataRawSearchResponse {
+  search?: WikidataSearchResult[];
+  error?: { info: string };
+}
+
 export const wikidataClient = {
   /**
    * Search for an entity by title
    */
   async searchEntities(query: string, limit = 5): Promise<WikidataSearchResult[]> {
-    const url = new URL(WIKIDATA_API_URL);
-    url.searchParams.set("action", "wbsearchentities");
-    url.searchParams.set("search", query);
-    url.searchParams.set("language", "en");
-    url.searchParams.set("format", "json");
-    url.searchParams.set("type", "item");
-    url.searchParams.set("limit", limit.toString());
+    try {
+      const res = await axios.get<WikidataRawSearchResponse>(WIKIDATA_API_URL, {
+        params: {
+          action: "wbsearchentities",
+          search: query,
+          language: "en",
+          format: "json",
+          type: "item",
+          limit: limit.toString(),
+        },
+        headers: { "User-Agent": USER_AGENT },
+      });
 
-    const res = await fetch(url.toString(), {
-      headers: { "User-Agent": USER_AGENT },
-    });
+      const data = res.data;
+      if (data.error) {
+        throw new Error(`Wikidata API error: ${data.error.info}`);
+      }
 
-    if (!res.ok) {
-      throw new Error(`Wikidata API error: ${res.status} ${res.statusText}`);
+      return (data.search || []).map((item) => ({
+        id: item.id,
+        title: item.title,
+        label: item.label,
+        description: item.description,
+      }));
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        throw new Error(`Wikidata API error: ${err.response?.status} ${err.response?.statusText || err.message}`);
+      }
+      throw err;
     }
-
-    interface WikidataRawSearchResponse {
-      search?: WikidataSearchResult[];
-      error?: { info: string };
-    }
-
-    const data = (await res.json()) as WikidataRawSearchResponse;
-    if (data.error) {
-      throw new Error(`Wikidata API error: ${data.error.info}`);
-    }
-
-    return (data.search || []).map((item) => ({
-      id: item.id,
-      title: item.title,
-      label: item.label,
-      description: item.description,
-    }));
   },
 
   /**
    * Run a SPARQL query against Wikidata
    */
   async querySparql(sparql: string): Promise<SparqlRow[]> {
-    const url = new URL(WIKIDATA_SPARQL_URL);
-    url.searchParams.set("query", sparql);
+    try {
+      const res = await axios.get<SparqlResponse>(WIKIDATA_SPARQL_URL, {
+        params: { query: sparql },
+        headers: {
+          Accept: "application/sparql-results+json",
+          "User-Agent": USER_AGENT,
+        },
+      });
 
-    const res = await fetch(url.toString(), {
-      headers: {
-        "Accept": "application/sparql-results+json",
-        "User-Agent": USER_AGENT,
-      },
-    });
-
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      throw new Error(`Wikidata SPARQL error: ${res.status} ${text}`);
+      return res.data.results.bindings;
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        const text = typeof err.response?.data === "string" ? err.response.data : JSON.stringify(err.response?.data || "");
+        throw new Error(`Wikidata SPARQL error: ${err.response?.status} ${text || err.message}`);
+      }
+      throw err;
     }
-
-    const data = await res.json() as SparqlResponse;
-    return data.results.bindings;
   }
 };

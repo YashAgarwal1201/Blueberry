@@ -25,6 +25,14 @@ function reloadApp() {
 
 <template>
   <div class="relative w-dvw h-dvh flex flex-col-reverse md:flex-row bg-surface-0 text-text font-content">
+    <!-- Skip to main content link for keyboard & screen reader accessibility -->
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-primary focus:text-on-primary focus:rounded-lg focus:shadow-xl focus:font-bold focus:outline-none focus:ring-2 focus:ring-ring"
+    >
+      Skip to main content
+    </a>
+
     <Toast />
     <div v-if="!route.meta.hideSidebar" class="w-full md:w-16 h-16 md:h-full shrink-0 z-40">
       <NavBar />
@@ -67,9 +75,11 @@ function reloadApp() {
       </button>
     </div>
 
-    <div
+    <main
       v-else
-      class="h-full grow overflow-y-auto flex justify-center items-center"
+      id="main-content"
+      tabindex="-1"
+      class="h-full grow overflow-y-auto flex justify-center items-center outline-none"
       :class="route.meta.hideSidebar ? '' : 'p-2 sm:p-3'"
     >
       <RouterView v-slot="{ Component }">
@@ -77,7 +87,7 @@ function reloadApp() {
           <component :is="Component" />
         </transition>
       </RouterView>
-    </div>
+    </main>
 
     <SideMenu v-if="!route.meta.hideSidebar" />
     <ScrollToTop />

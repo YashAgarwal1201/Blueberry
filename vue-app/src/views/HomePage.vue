@@ -1,14 +1,15 @@
 <template>
   <div class="w-full h-full flex flex-col overflow-y-auto hide-scrollbar pb-16">
+    <h1 class="sr-only">Blueberry — Home</h1>
     <!-- Hero Carousel -->
     <div v-if="preferencesStore.showMovies && moviesStore.loading"
       class="-mx-2 -mt-2 sm:-mx-3 sm:-mt-3 w-[calc(100%+1rem)] sm:w-[calc(100%+1.5rem)] h-[62vh] sm:h-[72vh] md:h-[80vh] min-h-[440px] max-h-[820px] bg-surface-2 animate-pulse"></div>
     <HeroCarousel v-else-if="preferencesStore.showMovies && moviesStore.movies && moviesStore.movies.length > 0"
       :items="moviesStore.movies.slice(0, 5)" :auto-play-interval="5000" @clickItem="openDrawer" @watchlist="handleWatchlistAction" />
 
-    <!-- Shelves Container (Bleeding onto hero bottom) -->
+    <!-- Shelves Container -->
     <div class="relative z-20 flex flex-col gap-y-8 md:gap-y-10"
-      :class="(preferencesStore.showMovies && (moviesStore.loading || (moviesStore.movies && moviesStore.movies.length > 0))) ? '-mt-12 sm:-mt-20 md:-mt-24' : 'pt-4'">
+      :class="(preferencesStore.showMovies && (moviesStore.loading || (moviesStore.movies && moviesStore.movies.length > 0))) ? 'mt-4 sm:mt-6 md:mt-8' : 'pt-4'">
       <!-- Continue Watching -->
       <ContinueWatchingCarousel v-if="authStore.isAuthenticated" @clickItem="openDrawer" />
 

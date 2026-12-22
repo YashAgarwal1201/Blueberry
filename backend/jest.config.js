@@ -15,8 +15,11 @@ module.exports = {
   ],
   moduleNameMapper: {
     '^better-auth$': '<rootDir>/tests/__mocks__/better-auth.ts',
+    '^better-auth/api$': '<rootDir>/tests/__mocks__/better-auth-api.ts',
     '^better-auth/plugins$': '<rootDir>/tests/__mocks__/better-auth-plugins.ts',
-    '^better-auth/node$': '<rootDir>/tests/__mocks__/better-auth-node.ts'
+    '^better-auth/node$': '<rootDir>/tests/__mocks__/better-auth-node.ts',
+    '^@better-auth/oauth-provider$': '<rootDir>/tests/__mocks__/oauth-provider.ts',
+    '^jose$': '<rootDir>/tests/__mocks__/jose.ts'
   },
   testMatch: ['**/?(*.)+(spec|test).ts'],
   moduleFileExtensions: ['ts', 'js', 'json', 'node', 'mjs'],

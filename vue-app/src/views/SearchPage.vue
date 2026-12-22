@@ -3,29 +3,29 @@
     <div class="w-full h-full flex flex-col border border-border rounded-xl overflow-hidden">
       <!-- A. Header / Search bar (always visible, never scrolls away) -->
       <div class="shrink-0 p-2 sm:p-3 flex flex-col gap-2">
-        <h1
-          v-if="!query"
-          class="font-heading text-2xl sm:text-3xl text-text"
-        >
-          Search
+        <h1 class="font-heading text-2xl sm:text-3xl text-text">
+          {{ query ? 'Search Results' : 'Search' }}
         </h1>
 
         <div class="relative">
           <Search
             :size="15"
             class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
+            aria-hidden="true"
           />
           <input
             ref="inputRef"
             v-model="query"
             type="search"
+            aria-label="Search movies, shows, and people"
             placeholder="Search movies, shows, people..."
             class="w-full pl-9 pr-8 py-2.5 rounded-lg border border-border bg-surface-1 text-text text-sm placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-ring"
             autofocus
           />
           <button
             v-if="query"
-            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text cursor-pointer"
+            aria-label="Clear search query"
             @click="query = ''"
           >
             <X :size="14" />

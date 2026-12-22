@@ -93,3 +93,7 @@ This backend is designed to work seamlessly with the [Blueberry Vue Client](../v
 ## Roadmap
 
 See [ROADMAP.md](./ROADMAP.md) for the detailed development plan and checklist.
+
+## OAuth 2.0 Provider
+
+See [docs/OAUTH_PROVIDER.md](./docs/OAUTH_PROVIDER.md) for full integration, operator CLI (`scripts/register-oauth-client.ts`), `/api/v1/oauth/openapi.json`, and self-hosting configuration.

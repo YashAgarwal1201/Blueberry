@@ -1,3 +1,5 @@
+import axios from "axios";
+
 /**
  * tmdb/client.ts
  *
@@ -16,22 +18,22 @@ if (!API_KEY) {
 async function tmdbGet<T>(path: string, params: Record<string, string> = {}): Promise<T> {
   if (!API_KEY) throw new Error("TMDB_API_KEY is not configured");
 
-  const url = new URL(`${TMDB_BASE}${path}`);
-  url.searchParams.set("api_key", API_KEY);
-  for (const [k, v] of Object.entries(params)) {
-    url.searchParams.set(k, v);
+  const queryParams = { api_key: API_KEY, ...params };
+
+  try {
+    const res = await axios.get<T>(`${TMDB_BASE}${path}`, {
+      params: queryParams,
+      headers: { Accept: "application/json" },
+    });
+    return res.data;
+  } catch (err: unknown) {
+    if (axios.isAxiosError(err)) {
+      const status = err.response?.status;
+      const text = typeof err.response?.data === "string" ? err.response.data : JSON.stringify(err.response?.data || "");
+      throw new Error(`TMDB ${status} for ${path}: ${text}`);
+    }
+    throw err;
   }
-
-  const res = await fetch(url.toString(), {
-    headers: { Accept: "application/json" },
-  });
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`TMDB ${res.status} for ${path}: ${text}`);
-  }
-
-  return res.json() as Promise<T>;
 }
 
 // ── Raw TMDB shapes (trimmed to what we use) ──────────────────────────────────

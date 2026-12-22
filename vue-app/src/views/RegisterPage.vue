@@ -4,6 +4,8 @@ import { useRouter, useRoute } from 'vue-router'
 import { authClient } from '@/lib/auth-client'
 import { Loader2, Check, X } from 'lucide-vue-next'
 import GoBackButton from '@/components/GoBackButton.vue'
+import AvatarPicker from '@/components/AvatarPicker.vue'
+import { getRandomDefaultAvatarUrl, isValidAvatarUrl, toAbsoluteAvatarUrl } from '@/utils/avatars'
 
 const router = useRouter()
 const route = useRoute()
@@ -22,6 +24,7 @@ const firstName = ref('')
 const lastName = ref('')
 const email = ref('')
 const password = ref('')
+const selectedAvatar = ref('')
 const error = ref('')
 const isLoading = ref(false)
 
@@ -68,15 +71,24 @@ const handleRegister = async () => {
     return
   }
 
+  if (selectedAvatar.value && !isValidAvatarUrl(selectedAvatar.value)) {
+    error.value = 'Please enter a valid avatar image URL.'
+    return
+  }
+
   isLoading.value = true
 
   try {
     const fullName = `${firstName.value.trim()} ${lastName.value.trim()}`
+    const avatarUrl = selectedAvatar.value
+      ? toAbsoluteAvatarUrl(selectedAvatar.value)
+      : getRandomDefaultAvatarUrl()
 
     const { error: signUpError } = await authClient.signUp.email({
       email: email.value,
       password: password.value,
       name: fullName,
+      image: avatarUrl,
     })
 
     if (signUpError) {
@@ -180,6 +192,13 @@ const handleRegister = async () => {
                 Must be at least 8 characters long and contain uppercase, lowercase, numbers, and special characters.
               </p>
             </div>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label class="text-sm font-semibold text-text">
+              Avatar <span class="text-text-muted font-normal">(optional — random default if skipped)</span>
+            </label>
+            <AvatarPicker v-model="selectedAvatar" />
           </div>
 
           <button type="submit" :disabled="isLoading"

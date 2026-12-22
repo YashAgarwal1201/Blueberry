@@ -10,7 +10,7 @@ const props = withDefaults(defineProps<{
   loading?: 'lazy' | 'eager'
 }>(), {
   src: null,
-  alt: 'Image',
+  alt: '',
   type: 'movie',
   iconSize: 48,
   loading: 'lazy'
@@ -49,6 +49,7 @@ onMounted(() => {
     <div
       v-if="src && !loaded && !errored"
       class="absolute inset-0 bg-surface-2 animate-pulse pointer-events-none"
+      aria-hidden="true"
     />
     <img
       v-if="src && !errored"
@@ -62,7 +63,7 @@ onMounted(() => {
       @load="loaded = true"
       @error="errored = true"
     />
-    <div v-else class="w-full h-full flex flex-col items-center justify-center p-4 bg-surface-2">
+    <div v-else class="w-full h-full flex flex-col items-center justify-center p-4 bg-surface-2" aria-hidden="true">
       <component :is="fallbackIcon" :size="iconSize" class="text-surface-3 opacity-50" />
     </div>
     <slot></slot>

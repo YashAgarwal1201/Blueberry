@@ -200,3 +200,7 @@ docker compose logs -f frontend
 - **[Backend Roadmap](./backend/ROADMAP.md)**: Backend milestone tracker.
 - **[Vue Client Roadmap](./vue-app/ROADMAP.md)**: Frontend milestone tracker.
 - Package guides: [Backend README](./backend/README.md) | [Vue Client README](./vue-app/README.md)
+
+## OAuth 2.0 Provider (External Clients)
+
+Each Blueberry deployment can optionally act as an OAuth 2.0 Authorization Server (disabled by default via `OAUTH_PROVIDER_ENABLED=false`). See [backend/docs/OAUTH_PROVIDER.md](./backend/docs/OAUTH_PROVIDER.md) for discovery URLs, scopes, `/api/v1/oauth/*` contract, operator CLI (`register-oauth-client.ts`), and production env requirements.

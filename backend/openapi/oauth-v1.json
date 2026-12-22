@@ -1,0 +1,300 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Blueberry OAuth Resource API",
+    "version": "1.0.0",
+    "description": "Versioned, read-only OAuth 2.0 resource endpoints for Blueberry. Additive-only changes within v1."
+  },
+  "servers": [
+    {
+      "url": "https://localhost:8100/api/v1/oauth"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "OAuthErrorResponse": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_token",
+                  "token_expired",
+                  "insufficient_scope",
+                  "account_suspended",
+                  "grant_revoked",
+                  "client_disabled",
+                  "invalid_request",
+                  "not_found",
+                  "server_error"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "OAuthProfileResponse": {
+        "type": "object",
+        "required": [
+          "sub",
+          "name",
+          "image",
+          "createdAt"
+        ],
+        "properties": {
+          "sub": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Requires email:read"
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "description": "Requires email:read"
+          }
+        }
+      },
+      "OAuthWatchlistResponse": {
+        "type": "object",
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "mediaType",
+                "mediaId",
+                "title",
+                "releaseYear",
+                "posterUrl",
+                "status",
+                "userRating",
+                "liked",
+                "addedAt",
+                "updatedAt"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "mediaType": {
+                  "type": "string",
+                  "enum": [
+                    "movie",
+                    "tv"
+                  ]
+                },
+                "mediaId": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "releaseYear": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "posterUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Canonical Blueberry frontend URL for this item"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "want_to_watch",
+                    "watching",
+                    "watched"
+                  ]
+                },
+                "userRating": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "liked": {
+                  "type": "boolean"
+                },
+                "addedAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "required": [
+              "nextCursor",
+              "hasMore"
+            ],
+            "properties": {
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "hasMore": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/profile": {
+      "get": {
+        "summary": "Get authorized user profile",
+        "responses": {
+          "200": {
+            "description": "Canonical user profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired, or revoked token"
+          },
+          "403": {
+            "description": "Insufficient scope or suspended account"
+          }
+        }
+      }
+    },
+    "/watchlist": {
+      "get": {
+        "summary": "Get authorized user watchlist (paginated)",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "want_to_watch",
+                "watching",
+                "watched"
+              ]
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movie",
+                "tv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated watchlist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWatchlistResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired, or revoked token"
+          },
+          "403": {
+            "description": "Insufficient scope or suspended account"
+          }
+        }
+      }
+    }
+  }
+}
