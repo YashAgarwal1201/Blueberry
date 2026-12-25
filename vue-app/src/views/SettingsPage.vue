@@ -42,6 +42,9 @@ const navItems = computed(() => {
     { to: '/settings/customise-homepage', label: 'App Preferences' },
     { to: '/settings/blocked-titles', label: 'Blocked Titles' },
   ]
+  if (authStore.isAuthenticated) {
+    items.push({ to: '/settings/connected-apps', label: 'Connected Apps' })
+  }
   if (authStore.isAdmin) {
     items.unshift(
       { to: '/settings/movies-added', label: 'Movies Added' },

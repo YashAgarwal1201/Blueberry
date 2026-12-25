@@ -22,6 +22,9 @@ Development is organized by feature categories.
 - [x] Secure authentication endpoints (registration, login, sessions)
 - [x] Implement protected routes middleware (`requireAuth`, `optionalAuth`)
 - [x] Setup CORS allowing frontend origins (including HTTPS for local dev via mkcert)
+- [x] Reusable OAuth 2.0 Authorization Server (`@better-auth/oauth-provider@1.7.31`, feature-flagged via `OAUTH_PROVIDER_ENABLED`)
+- [x] Versioned OAuth Resource API (`/api/v1/oauth/profile`, `/api/v1/oauth/watchlist`, `/api/v1/oauth/openapi.json`) with Zod contract schemas, RFC 6750 headers, and live DB revocation/ban checks
+- [x] Operator CLI for confidential OAuth clients (`scripts/register-oauth-client.ts`) and generic integration guide (`docs/OAUTH_PROVIDER.md`)
 - [ ] Email Service Integration (for password resets and magic links)
 - [ ] Social Logins (Google, GitHub OAuth providers setup)
 - [ ] Role-Based Access Control (RBAC) middleware (e.g., Admin vs User roles)
@@ -53,4 +56,24 @@ Development is organized by feature categories.
 - [x] Directory Rebrand: Rebrand workspace from `express/` to `backend/`
 - [x] Self-Hosted Deployment: Docker Compose, multi-stage Dockerfiles, and Nginx reverse proxy
 - [ ] Phase 4: Production Cloudflare Edge Deployment ($0/month on Pages & Workers)
-- [ ] CI/CD pipeline setup (GitHub Actions for linting, testing, deploying)
+- [x] CI/CD pipeline setup (GitHub Actions for linting, testing, deploying)
+
+---
+
+## Pre-Deployment Hardening & Architecture (Required Before Production)
+- [x] Generate versioned Drizzle baseline migration (`backend/drizzle/0000_initial_schema.sql`) and `db:generate` / `db:migrate` / `db:studio` scripts (note: remove `db.ts` `CREATE TABLE IF NOT EXISTS` bootstrap once async edge driver migration completes)
+- [x] Gate hardcoded `http://localhost` entries in `allowedOrigins` (`src/app.ts`) and `trustedOrigins` (`src/auth.ts`) to `NODE_ENV !== "production"`
+- [ ] Replace in-memory rate limiting with a distributed store (e.g., Redis / KV / Upstash / Cloudflare Rate Limiting) for multi-replica deployments and per-client buckets
+- [ ] Cache the JWKS keyset in memory in `src/middleware/oauthMiddleware.ts` (short TTL + refresh on unknown `kid`) instead of calling `auth.handler(.../jwks)` on every JWT request
+- [ ] Reuse `isUserActivelyBanned()` in `requireAuth` (`src/middleware/authMiddleware.ts`) so normal session auth enforces `banExpires` consistently with OAuth
+- [ ] Wire a real email provider (Resend / SMTP / SES) for password reset and magic-link flows (currently `console.log` stubs gated to non-production)
+- [x] Move `pruneStaleMediaEvents(30)` out of `src/db.ts` module import into server boot (`src/entrypoints/node.ts`) so CLI scripts and tests do not mutate the DB on import
+- [ ] Evaluate async DB access if request concurrency grows (avoid blocking the Node event loop with heavy synchronous `better-sqlite3` queries)
+- [ ] Clean up any untracked snapshots (e.g., `backend/repomix-output.xml`) and stray repo-root `data/` directories before release
+
+## Cloudflare Workers / Edge Readiness (Turso / LibSQL or D1)
+- [ ] Replace synchronous `better-sqlite3` (`src/db/client.ts` and raw `.prepare()` calls in `src/db.ts`, `auth.ts`, `oauthMiddleware.ts`, `oauthApi.ts`, `app.ts`) with async `@libsql/client` (Turso) or Cloudflare D1 binding
+- [x] Switch Better Auth to `drizzleAdapter(...)` (`src/auth.ts`)
+- [x] Decouple Node-only server wiring (`@hono/node-server`, `fs`, `https`, `path`) into `src/app.ts` and `src/entrypoints/{node,cloudflare,vercel}.ts`
+- [x] Replace `node:crypto` hashing with Web Crypto (`src/utils/crypto.ts`) across OAuth, telemetry, and Wikidata helpers
+- [ ] Configure distributed rate limiting (KV / Durable Objects / Upstash / Cloudflare WAF rules) since Workers isolates do not share memory

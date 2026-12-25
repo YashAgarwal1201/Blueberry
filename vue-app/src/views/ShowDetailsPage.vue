@@ -4,18 +4,20 @@
     @scroll="handleScroll"
   >
     <!-- Sticky Header -->
-    <nav
+    <header
       :class="[
         'fixed top-0 w-full z-50 bg-surface-0/90 backdrop-blur-xl border-b border-white/5 transition-all duration-300 flex items-center justify-between px-6 py-3',
         showStickyHeader
           ? 'opacity-100 translate-y-0'
           : 'opacity-0 -translate-y-full pointer-events-none'
       ]"
+      aria-label="Sticky show toolbar"
     >
       <div class="flex items-center gap-4">
         <button
           @click="router.back()"
           class="p-2 rounded-full hover:bg-surface-2 transition-colors text-text"
+          aria-label="Go back"
         >
           <ArrowLeft :size="20" />
         </button>
@@ -39,7 +41,7 @@
           <span>Watchlist</span>
         </button>
       </div>
-    </nav>
+    </header>
 
     <!-- Background Image that blends into the page (Parallax effect) -->
     <div
@@ -64,6 +66,7 @@
       @click="router.back()"
       class="absolute top-4 sm:top-6 left-4 sm:left-6 z-40 p-2 rounded-full bg-surface-1/70 text-text backdrop-blur-md border border-border hover:bg-surface-2 hover:scale-105 active:scale-95 transition-all shadow-lg"
       title="Go Back"
+      aria-label="Go back"
       :class="{ 'opacity-0 pointer-events-none': showStickyHeader }"
     >
       <ArrowLeft :size="24" />
@@ -320,7 +323,8 @@
               >
                 <button
                   @click="moreOptionsOpen = !moreOptionsOpen"
-                  class="w-12 h-12 sm:w-13 sm:h-13 flex items-center justify-center rounded-full bg-surface-2/80 backdrop-blur-md border border-border hover:bg-surface-3 transition-colors text-text-muted hover:text-text"
+                  class="w-12 h-12 sm:w-13 sm:h-13 flex items-center justify-center rounded-full bg-surface-2/80 backdrop-blur-md border border-border hover:bg-surface-3 transition-colors text-text-muted hover:text-text cursor-pointer"
+                  aria-label="More options"
                 >
                   <MoreHorizontal :size="20" />
                 </button>
@@ -1253,6 +1257,10 @@
       const uuid = route.params.uuid as string;
       if (!uuid) throw new Error('Invalid show ID');
       show.value = await tvStore.fetchShowById(uuid);
+      if (show.value?.title) {
+        const year = show.value.first_air_date ? new Date(show.value.first_air_date).getFullYear() : null;
+        document.title = `${show.value.title}${year ? ` (${year})` : ''} — Blueberry`;
+      }
       if (show.value?.id) {
         telemetry.trackPageView('tv', show.value.id);
       }

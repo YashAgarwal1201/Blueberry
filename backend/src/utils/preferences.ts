@@ -176,7 +176,7 @@ export function getTvBlockConditions(userId?: string): { clause: string, andClau
     if (Array.isArray(blockedGenres) && blockedGenres.length > 0) {
        const placeholders = blockedGenres.map(() => "?").join(",");
        conditions.push(`t.id NOT IN (
-         SELECT tg.show_id FROM tv_show_genres tg
+         SELECT tg.show_id FROM tv_genres tg
          JOIN genres g ON g.id = tg.genre_id
          WHERE g.slug IN (${placeholders})
        )`);
@@ -187,7 +187,7 @@ export function getTvBlockConditions(userId?: string): { clause: string, andClau
     if (Array.isArray(blockedLanguages) && blockedLanguages.length > 0) {
        const placeholders = blockedLanguages.map(() => "?").join(",");
        conditions.push(`t.id NOT IN (
-         SELECT tl.show_id FROM tv_show_languages tl
+         SELECT tl.show_id FROM tv_languages tl
          JOIN languages l ON l.id = tl.language_id
          WHERE l.code IN (${placeholders})
        )`);

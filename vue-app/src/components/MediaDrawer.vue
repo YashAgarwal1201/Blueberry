@@ -13,7 +13,8 @@
 
         <!-- Close button overlaid -->
         <button @click="$emit('update:visible', false)"
-          class="sticky top-4 right-4 p-2 rounded-full bg-black/50 text-white backdrop-blur-md hover:bg-black/70 active:scale-90 transition-all">
+          class="sticky top-4 right-4 p-2 rounded-full bg-black/50 text-white backdrop-blur-md hover:bg-black/70 active:scale-90 transition-all cursor-pointer"
+          aria-label="Close media details">
           <X :size="24" />
         </button>
       </div>

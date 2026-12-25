@@ -6,6 +6,8 @@
   <title>Blueberry | CRUD using Express</title>
   <!-- Tailwind CSS CDN for utility-first styling -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Axios CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
   <!-- Font Awesome for icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
   <style>
@@ -132,8 +134,8 @@
     // Function to fetch and render all items (READ)
     async function fetchItems() {
       try {
-        const res = await fetch(API_URL);
-        const data = await res.json();
+        const res = await axios.get(API_URL);
+        const data = res.data;
         itemsList.innerHTML = ''; // Clear the list
         if (data.length === 0) {
             itemsList.innerHTML = '<li class="text-center text-sm italic text-[var(--color-text-secondary)]">No items found. Create one above!</li>';
@@ -163,21 +165,13 @@
       e.preventDefault();
       const name = document.getElementById('createName').value;
       try {
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name })
-        });
-        if (res.ok) {
-          showStatus('Item created successfully!');
-          createForm.reset();
-          fetchItems(); // Refresh the list
-        } else {
-          const errorText = await res.text();
-          showStatus(`Error creating item: ${errorText}`, true);
-        }
+        await axios.post(API_URL, { name });
+        showStatus('Item created successfully!');
+        createForm.reset();
+        fetchItems(); // Refresh the list
       } catch (error) {
-        showStatus('Failed to connect to the server.', true);
+        const msg = error.response?.data || error.message;
+        showStatus(`Error creating item: ${msg}`, true);
       }
     });
 
@@ -187,21 +181,13 @@
       const id = document.getElementById('updateId').value;
       const name = document.getElementById('updateName').value;
       try {
-        const res = await fetch(`${API_URL}/${id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name })
-        });
-        if (res.ok) {
-          showStatus('Item updated successfully!');
-          updateForm.reset();
-          fetchItems(); // Refresh the list
-        } else {
-          const errorText = await res.text();
-          showStatus(`Error updating item: ${errorText}`, true);
-        }
+        await axios.put(`${API_URL}/${id}`, { name });
+        showStatus('Item updated successfully!');
+        updateForm.reset();
+        fetchItems(); // Refresh the list
       } catch (error) {
-        showStatus('Failed to connect to the server.', true);
+        const msg = error.response?.data || error.message;
+        showStatus(`Error updating item: ${msg}`, true);
       }
     });
     
@@ -214,16 +200,12 @@
                 return;
             }
             try {
-                const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
-                if (res.ok) {
-                    showStatus('Item deleted successfully!');
-                    fetchItems(); // Refresh the list
-                } else {
-                    const errorText = await res.text();
-                    showStatus(`Error deleting item: ${errorText}`, true);
-                }
+                await axios.delete(`${API_URL}/${id}`);
+                showStatus('Item deleted successfully!');
+                fetchItems(); // Refresh the list
             } catch (error) {
-                showStatus('Failed to connect to the server.', true);
+                const msg = error.response?.data || error.message;
+                showStatus(`Error deleting item: ${msg}`, true);
             }
         }
     });

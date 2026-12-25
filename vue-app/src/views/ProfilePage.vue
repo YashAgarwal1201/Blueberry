@@ -37,11 +37,28 @@
         <div class="px-6 sm:px-8 pb-8 relative">
           <!-- Avatar -->
           <div
-            class="w-24 h-24 sm:w-32 sm:h-32 shrink-0 rounded-full bg-surface-1 p-1.5 shadow-xl mx-auto sm:mx-0 -mt-12 sm:-mt-16 relative z-10">
+            class="w-24 h-24 sm:w-32 sm:h-32 shrink-0 rounded-full bg-surface-1 p-1.5 shadow-xl mx-auto sm:mx-0 -mt-12 sm:-mt-16 relative z-10 group">
+            <img
+              v-if="authStore.user?.image && !avatarLoadError"
+              :src="authStore.user.image"
+              :alt="authStore.user?.name || 'User avatar'"
+              class="w-full h-full rounded-full object-cover bg-surface-2"
+              @error="avatarLoadError = true"
+            />
             <div
+              v-else
               class="w-full h-full rounded-full bg-primary flex items-center justify-center text-on-primary text-4xl sm:text-5xl font-bold uppercase">
               {{ userInitials }}
             </div>
+            <button
+              type="button"
+              title="Change avatar"
+              aria-label="Change avatar"
+              class="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-surface-2 border border-border text-text hover:bg-primary hover:text-on-primary shadow-md flex items-center justify-center transition-colors cursor-pointer"
+              @click="openAvatarModal"
+            >
+              <Pencil :size="14" />
+            </button>
           </div>
 
           <div class="mt-4 flex flex-col sm:flex-row justify-between gap-6 sm:gap-4">
@@ -160,6 +177,49 @@
         </div>
       </div>
     </div>
+
+    <!-- Avatar Edit Modal -->
+    <div
+      v-if="showAvatarModal"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      @click.self="showAvatarModal = false"
+    >
+      <div class="w-full max-w-lg rounded-2xl bg-surface-1 border border-border p-6 flex flex-col gap-5 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-heading font-bold text-text">Choose Your Avatar</h3>
+          <button
+            type="button"
+            class="p-1.5 rounded-lg text-text-muted hover:text-text hover:bg-surface-2 cursor-pointer"
+            @click="showAvatarModal = false"
+          >
+            <X :size="18" />
+          </button>
+        </div>
+
+        <AvatarPicker v-model="draftAvatar" />
+
+        <p v-if="avatarSaveError" class="text-sm text-red-400">{{ avatarSaveError }}</p>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            class="px-4 py-2 rounded-xl border border-border text-sm text-text hover:bg-surface-2 cursor-pointer"
+            @click="showAvatarModal = false"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            :disabled="isSavingAvatar"
+            class="px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-medium hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-2 cursor-pointer"
+            @click="saveAvatar"
+          >
+            <Loader2 v-if="isSavingAvatar" :size="15" class="animate-spin" />
+            Save Avatar
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -169,9 +229,11 @@ import { useRouter, useRoute, RouterLink } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
 import { useWatchlistStore } from '@/stores/watchListStore';
 import { authClient } from '@/lib/auth-client';
-import { UserCircle, LogOut, Bookmark, CheckCircle, PlayCircle, Folder } from 'lucide-vue-next';
+import { UserCircle, LogOut, Bookmark, CheckCircle, PlayCircle, Folder, Pencil, X, Loader2 } from 'lucide-vue-next';
 import MediaCard from '@/components/MediaCard.vue';
 import CollectionsList from '@/components/CollectionsList.vue';
+import AvatarPicker from '@/components/AvatarPicker.vue';
+import { isValidAvatarUrl, toAbsoluteAvatarUrl } from '@/utils/avatars';
 import type { MediaCard as MediaCardType, WatchlistPopulatedItem } from 'shared-types';
 
 const authStore = useAuthStore();
@@ -240,6 +302,49 @@ const userInitials = computed(() => {
   const name = (authStore.user?.name as string) || (authStore.user?.email as string) || 'U';
   return name.charAt(0).toUpperCase();
 });
+
+const avatarLoadError = ref(false);
+const showAvatarModal = ref(false);
+const draftAvatar = ref('');
+const isSavingAvatar = ref(false);
+const avatarSaveError = ref('');
+
+watch(
+  () => authStore.user?.image,
+  () => {
+    avatarLoadError.value = false;
+  }
+);
+
+function openAvatarModal() {
+  draftAvatar.value = (authStore.user?.image as string) || '';
+  avatarSaveError.value = '';
+  showAvatarModal.value = true;
+}
+
+async function saveAvatar() {
+  avatarSaveError.value = '';
+  const trimmed = draftAvatar.value.trim();
+  if (trimmed && !isValidAvatarUrl(trimmed)) {
+    avatarSaveError.value = 'Please enter a valid http:// or https:// image URL.';
+    return;
+  }
+  isSavingAvatar.value = true;
+  try {
+    const image = trimmed ? toAbsoluteAvatarUrl(trimmed) : null;
+    const { error: updateError } = await authClient.updateUser({ image });
+    if (updateError) {
+      avatarSaveError.value = updateError.message || 'Failed to update avatar.';
+      return;
+    }
+    avatarLoadError.value = false;
+    showAvatarModal.value = false;
+  } catch (err) {
+    avatarSaveError.value = (err as Error).message || 'Failed to update avatar.';
+  } finally {
+    isSavingAvatar.value = false;
+  }
+}
 
 const getMedia = (item: WatchlistPopulatedItem): MediaCardType => {
   return 'movie' in item ? item.movie : item.show;

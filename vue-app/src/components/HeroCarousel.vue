@@ -38,16 +38,16 @@
           class="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-transparent pointer-events-none"
         ></div>
 
-        <!-- Slide Content (Bleeding into page, aligned above next carousel row) -->
+        <!-- Slide Content -->
         <div
-          class="absolute bottom-20 sm:bottom-28 md:bottom-32 left-0 w-full px-4 sm:px-8 md:px-12 flex flex-col gap-2 sm:gap-3 z-10 pointer-events-none"
+          class="absolute bottom-10 sm:bottom-14 md:bottom-16 left-0 w-full px-4 sm:px-8 md:px-12 flex flex-col gap-2 sm:gap-3 z-10 pointer-events-none"
         >
           <!-- Title -->
-          <h1
+          <h2
             class="text-3xl sm:text-5xl md:text-6xl font-heading font-black text-text drop-shadow-sm tracking-tight max-w-2xl sm:max-w-3xl leading-tight"
           >
             {{ item.title }}
-          </h1>
+          </h2>
 
           <!-- Meta Info: Year, Genre, Status -->
           <div class="flex items-center flex-wrap gap-3 sm:gap-4 text-xs sm:text-sm text-text-muted font-medium">
@@ -147,7 +147,7 @@ function getPrimaryGenre(item: MediaCard): string {
 
 <style scoped>
 :deep(.swiper-pagination) {
-  bottom: 24px !important;
+  bottom: 16px !important;
   right: 20px !important;
   left: auto !important;
   width: auto !important;
@@ -158,13 +158,13 @@ function getPrimaryGenre(item: MediaCard): string {
 }
 @media (min-width: 640px) {
   :deep(.swiper-pagination) {
-    bottom: 32px !important;
+    bottom: 20px !important;
     right: 36px !important;
   }
 }
 @media (min-width: 768px) {
   :deep(.swiper-pagination) {
-    bottom: 36px !important;
+    bottom: 24px !important;
     right: 48px !important;
   }
 }

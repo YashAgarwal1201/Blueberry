@@ -1,0 +1,32 @@
+# Cloudflare Workers configuration for Blueberry Backend API
+# NOTE: Complete the Node-decoupling & async DB adapter steps (see docs/DEPLOYMENT.md)
+# before running `npx wrangler deploy`.
+
+name = "blueberry-api"
+main = "src/entrypoints/cloudflare.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+NODE_ENV = "production"
+OAUTH_PROVIDER_ENABLED = "false"
+TRUSTED_PROXY_HEADERS = "cf-connecting-ip,x-forwarded-for"
+# Set these in the Cloudflare Dashboard or via `wrangler secret put`:
+# BETTER_AUTH_URL = "https://api.yourdomain.com"
+# FRONTEND_URL = "https://yourdomain.com"
+# BETTER_AUTH_TRUSTED_ORIGINS = ""
+# BETTER_AUTH_SECRET (use `wrangler secret put BETTER_AUTH_SECRET`)
+# TMDB_API_KEY (use `wrangler secret put TMDB_API_KEY`)
+# TELEMETRY_SECRET (use `wrangler secret put TELEMETRY_SECRET`)
+
+# Optional: Cloudflare D1 binding (if choosing D1 instead of Turso/LibSQL)
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "blueberry-db"
+# database_id = "YOUR_D1_DATABASE_ID"
+# migrations_dir = "drizzle"
+
+# Optional: Scheduled maintenance (e.g., daily pruning of stale media_events)
+# [triggers]
+# crons = ["0 3 * * *"]
+

@@ -91,11 +91,14 @@ describe('RegisterPage.vue', () => {
     
     await wrapper.find('form').trigger('submit')
     
-    expect(mockSignUpEmail).toHaveBeenCalledWith({
-      email: 'test@example.com',
-      password: 'Strong!Password123',
-      name: 'John Doe'
-    })
+    expect(mockSignUpEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: 'test@example.com',
+        password: 'Strong!Password123',
+        name: 'John Doe',
+        image: expect.stringMatching(/\/avatars\/avatar-\d+\.svg$/),
+      }),
+    )
     
     await new Promise(r => setTimeout(r, 0))
     expect(mockRouterPush).toHaveBeenCalledWith('/')

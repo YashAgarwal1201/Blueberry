@@ -44,6 +44,23 @@ jobs:
         working-directory: backend
         run: npm test
 
+      - name: Verify OAuth OpenAPI spec is up to date
+        working-directory: backend
+        run: npm run verify:oauth-openapi
+
+      - name: Verify OAuth provider E2E flow
+        working-directory: backend
+        run: npm run verify:oauth-e2e
+
+      - name: Verify OAuth schema matches Better Auth plugin
+        working-directory: backend
+        run: |
+          TMP_DB="/tmp/blueberry-schema-check.db"
+          rm -f "$TMP_DB"
+          DATABASE_PATH="$TMP_DB" npx tsx -e "import './src/db';"
+          DATABASE_PATH="$TMP_DB" npm run verify:oauth-schema -- "$TMP_DB"
+          rm -f "$TMP_DB"
+
       - name: Build backend production bundle
         working-directory: backend
         run: npm run build

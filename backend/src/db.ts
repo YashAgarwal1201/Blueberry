@@ -21,6 +21,131 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS "account" ("id" text not null primary key, "accountId" text not null, "providerId" text not null, "userId" text not null references "user" ("id") on delete cascade, "accessToken" text, "refreshToken" text, "idToken" text, "accessTokenExpiresAt" date, "refreshTokenExpiresAt" date, "scope" text, "password" text, "createdAt" date not null, "updatedAt" date not null);
   CREATE TABLE IF NOT EXISTS "verification" ("id" text not null primary key, "identifier" text not null, "value" text not null, "expiresAt" date not null, "createdAt" date not null, "updatedAt" date not null);
 
+  -- ── Better Auth JWT + OAuth 2.0 Provider (pinned @better-auth/oauth-provider@1.7.31) ──
+  CREATE TABLE IF NOT EXISTS "jwks" (
+    "id" text not null primary key,
+    "publicKey" text not null,
+    "privateKey" text not null,
+    "createdAt" integer not null,
+    "expiresAt" integer,
+    "alg" text,
+    "crv" text
+  );
+  CREATE TABLE IF NOT EXISTS "oauthClient" (
+    "id" text not null primary key,
+    "clientId" text not null unique,
+    "clientSecret" text,
+    "clientDiscoveryId" text,
+    "disabled" integer,
+    "skipConsent" integer,
+    "enableEndSession" integer,
+    "subjectType" text,
+    "scopes" text,
+    "clientCredentialsScopes" text,
+    "userId" text references "user" ("id") on delete cascade,
+    "createdAt" integer,
+    "updatedAt" integer,
+    "name" text,
+    "uri" text,
+    "icon" text,
+    "contacts" text,
+    "tos" text,
+    "policy" text,
+    "softwareId" text,
+    "softwareVersion" text,
+    "softwareStatement" text,
+    "redirectUris" text not null,
+    "postLogoutRedirectUris" text,
+    "backchannelLogoutUri" text,
+    "backchannelLogoutSessionRequired" integer,
+    "tokenEndpointAuthMethod" text,
+    "applicationType" text,
+    "jwks" text,
+    "jwksUri" text,
+    "grantTypes" text,
+    "responseTypes" text,
+    "requirePKCE" integer,
+    "dpopBoundAccessTokens" integer,
+    "referenceId" text,
+    "metadata" text
+  );
+  CREATE TABLE IF NOT EXISTS "oauthResource" (
+    "id" text not null primary key,
+    "identifier" text not null unique,
+    "name" text not null,
+    "accessTokenTtl" integer,
+    "refreshTokenTtl" integer,
+    "signingAlgorithm" text,
+    "signingKeyId" text,
+    "allowedScopes" text,
+    "customClaims" text,
+    "dpopBoundAccessTokensRequired" integer,
+    "disabled" integer,
+    "createdAt" integer,
+    "updatedAt" integer,
+    "policyVersion" integer,
+    "metadata" text
+  );
+  CREATE TABLE IF NOT EXISTS "oauthClientResource" (
+    "id" text not null primary key,
+    "clientId" text not null references "oauthClient" ("clientId") on delete cascade,
+    "resourceId" text not null references "oauthResource" ("identifier") on delete cascade,
+    "metadata" text,
+    "createdAt" integer
+  );
+  CREATE TABLE IF NOT EXISTS "oauthRefreshToken" (
+    "id" text not null primary key,
+    "token" text not null unique,
+    "clientId" text not null references "oauthClient" ("clientId") on delete cascade,
+    "sessionId" text references "session" ("id") on delete set null,
+    "userId" text not null references "user" ("id") on delete cascade,
+    "referenceId" text,
+    "authorizationCodeId" text,
+    "resources" text,
+    "requestedUserInfoClaims" text,
+    "expiresAt" integer,
+    "createdAt" integer,
+    "revoked" integer,
+    "rotatedAt" integer,
+    "rotationReplayResponse" text,
+    "rotationReplayExpiresAt" integer,
+    "authTime" integer,
+    "confirmation" text,
+    "scopes" text not null
+  );
+  CREATE TABLE IF NOT EXISTS "oauthAccessToken" (
+    "id" text not null primary key,
+    "token" text unique,
+    "clientId" text not null references "oauthClient" ("clientId") on delete cascade,
+    "sessionId" text references "session" ("id") on delete set null,
+    "userId" text references "user" ("id") on delete cascade,
+    "referenceId" text,
+    "authorizationCodeId" text,
+    "resources" text,
+    "requestedUserInfoClaims" text,
+    "refreshId" text references "oauthRefreshToken" ("id") on delete cascade,
+    "expiresAt" integer,
+    "createdAt" integer,
+    "revoked" integer,
+    "confirmation" text,
+    "scopes" text not null
+  );
+  CREATE TABLE IF NOT EXISTS "oauthConsent" (
+    "id" text not null primary key,
+    "clientId" text not null references "oauthClient" ("clientId") on delete cascade,
+    "userId" text references "user" ("id") on delete cascade,
+    "referenceId" text,
+    "resources" text,
+    "requestedUserInfoClaims" text,
+    "scopes" text not null,
+    "createdAt" integer,
+    "updatedAt" integer
+  );
+  CREATE TABLE IF NOT EXISTS "oauthClientAssertion" (
+    "id" text not null primary key,
+    "expiresAt" integer not null
+  );
+
   CREATE TABLE IF NOT EXISTS movies (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     uuid         TEXT UNIQUE,
@@ -619,16 +744,6 @@ export function pruneStaleMediaEvents(days = 30): number {
   } catch {
     return 0;
   }
-}
-
-// Automatic maintenance: prune media events older than 30 days on startup
-try {
-  const pruned = pruneStaleMediaEvents(30);
-  if (pruned > 0) {
-    console.log(`[db] Pruned ${pruned} stale media_events (> 30 days old)`);
-  }
-} catch {
-  // Ignore in environments where table was just created
 }
 
 console.log("✅ Database ready (SQLite + Drizzle ORM)");

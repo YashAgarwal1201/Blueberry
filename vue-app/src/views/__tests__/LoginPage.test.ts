@@ -93,7 +93,7 @@ describe('LoginPage.vue', () => {
     
     // Wait for promises to resolve
     await new Promise(r => setTimeout(r, 0))
-    expect(mockRouterPush).toHaveBeenCalledWith('/')
+    expect(mockRouterReplace).toHaveBeenCalledWith('/')
   })
 
   it('displays error on login failure', async () => {
@@ -114,6 +114,7 @@ describe('LoginPage.vue', () => {
     await new Promise(r => setTimeout(r, 0))
     
     expect(wrapper.text()).toContain('Invalid credentials')
+    expect(mockRouterReplace).not.toHaveBeenCalled()
     expect(mockRouterPush).not.toHaveBeenCalled()
   })
 })

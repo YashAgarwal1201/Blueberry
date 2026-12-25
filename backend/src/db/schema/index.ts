@@ -11,6 +11,7 @@ export * from "./media";
 export * from "./taxonomy";
 export * from "./credits";
 export * from "./userContent";
+export * from "./oauth";
 
 // ── Relations ────────────────────────────────────────────────────────────────
 

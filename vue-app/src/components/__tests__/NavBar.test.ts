@@ -5,7 +5,10 @@ import NavBar from '../NavBar.vue'
 import { useMainStore } from '@/stores/mainStore'
 import { usePreferencesStore } from '@/stores/preferencesStore'
 
+const mockRoute = { path: '/' }
+
 vi.mock('vue-router', () => ({
+  useRoute: vi.fn(() => mockRoute),
   RouterLink: {
     name: 'RouterLink',
     props: ['to'],
@@ -16,6 +19,7 @@ vi.mock('vue-router', () => ({
 describe('NavBar.vue', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    mockRoute.path = '/'
   })
 
   it('renders all default links when preferences allow', () => {
@@ -27,7 +31,12 @@ describe('NavBar.vue', () => {
     const wrapper = mount(NavBar, {
       global: {
         stubs: {
-          Menu: true
+          Menu: true,
+          Home: true,
+          Film: true,
+          Tv: true,
+          Search: true,
+          UserCircle: true
         }
       }
     })
@@ -38,6 +47,14 @@ describe('NavBar.vue', () => {
     
     const toProps = links.map(link => link.attributes('href'))
     expect(toProps).toEqual(['/', '/movies', '/shows', '/search', '/profile'])
+
+    // Verify labels are displayed
+    expect(wrapper.text()).toContain('Home')
+    expect(wrapper.text()).toContain('Movies')
+    expect(wrapper.text()).toContain('Shows')
+    expect(wrapper.text()).toContain('Search')
+    expect(wrapper.text()).toContain('Profile')
+    expect(wrapper.text()).toContain('Menu')
   })
 
   it('hides links based on preferences', () => {
@@ -49,7 +66,12 @@ describe('NavBar.vue', () => {
     const wrapper = mount(NavBar, {
       global: {
         stubs: {
-          Menu: true
+          Menu: true,
+          Home: true,
+          Film: true,
+          Tv: true,
+          Search: true,
+          UserCircle: true
         }
       }
     })
@@ -60,6 +82,13 @@ describe('NavBar.vue', () => {
     
     const toProps = links.map(link => link.attributes('href'))
     expect(toProps).toEqual(['/', '/search', '/profile'])
+
+    expect(wrapper.text()).toContain('Home')
+    expect(wrapper.text()).not.toContain('Movies')
+    expect(wrapper.text()).not.toContain('Shows')
+    expect(wrapper.text()).toContain('Search')
+    expect(wrapper.text()).toContain('Profile')
+    expect(wrapper.text()).toContain('Menu')
   })
 
   it('toggles side menu when menu button is clicked', async () => {
@@ -69,7 +98,10 @@ describe('NavBar.vue', () => {
     const wrapper = mount(NavBar, {
       global: {
         stubs: {
-          Menu: true
+          Menu: true,
+          Home: true,
+          Search: true,
+          UserCircle: true
         }
       }
     })
@@ -78,5 +110,26 @@ describe('NavBar.vue', () => {
     await button.trigger('click')
 
     expect(mainStore.showSideMenu).toBe(true)
+  })
+
+  it('sets active styling and aria-current for current route', () => {
+    mockRoute.path = '/search'
+
+    const wrapper = mount(NavBar, {
+      global: {
+        stubs: {
+          Menu: true,
+          Home: true,
+          Search: true,
+          UserCircle: true
+        }
+      }
+    })
+
+    const searchLink = wrapper.findAll('a').find(link => link.attributes('href') === '/search')
+    expect(searchLink?.attributes('aria-current')).toBe('page')
+
+    const homeLink = wrapper.findAll('a').find(link => link.attributes('href') === '/')
+    expect(homeLink?.attributes('aria-current')).toBeUndefined()
   })
 })

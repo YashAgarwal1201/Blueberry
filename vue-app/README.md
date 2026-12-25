@@ -80,3 +80,11 @@ This Vue client communicates with its companion Hono & Drizzle ORM backend (`bac
 ## Roadmap
 
 See [ROADMAP.md](./ROADMAP.md) for the detailed development plan and checklist.
+
+## OAuth 2.0 Consent & Connected Apps
+
+- `/oauth/consent`: Authorization consent screen displaying the requesting client's name and plain-language scope descriptions (`Allow` / `Deny` submitted through Better Auth).
+- `/settings/connected-apps`: Lists active OAuth grants and lets users revoke access (immediately invalidating access and refresh tokens on the backend).
+- `/login`: Validates `?redirect=` targets via `src/utils/safeRedirect.ts` (allowing only relative internal paths or same-API-origin `/api/auth/oauth2/authorize`).
+
+See [../backend/docs/OAUTH_PROVIDER.md](../backend/docs/OAUTH_PROVIDER.md) for backend setup and client registration.

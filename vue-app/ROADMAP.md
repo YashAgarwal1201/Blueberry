@@ -31,13 +31,14 @@ Development is organized by feature categories.
 
 ## Authentication & User Accounts
 
-- [x] User Registration and Login via Better-Auth
+- [x] User Registration and Login via Better-Aut
 - [x] Password Recovery and Reset flows
 - [x] User Profile management and Settings
 - [x] State management for user sessions
 - [ ] Social Logins (Google, GitHub, Apple)
 - [ ] Two-Factor Authentication (2FA)
 - [x] Role-Based Access Control (Admin dashboards for moderating custom content/users)
+- [x] OAuth 2.0 Consent & Connected Apps UI (`/oauth/consent`, `/settings/connected-apps`, safe post-login redirect validation)
 
 ## Media Discovery & Browsing
 
@@ -47,8 +48,8 @@ Development is organized by feature categories.
 - [x] Responsive side menu and navigation bar
 - [x] Advanced Search (Global search across movies, shows, and people with Dexie-powered recent history)
 - [ ] Personalized Recommendations (Based on user watchlists and history)
-- [ ] Trending/Popular Feeds (Dedicated sections for currently trending content)
-- [ ] Embedded video players for trailers and teasers
+- [x] Trending/Popular Feeds (Dedicated sections for currently trending content)
+- [x] Embedded video players for trailers and teasers (`TrailerModal` with YouTube embeds and fallback)
 
 ## User Interactions & Custom Content
 
