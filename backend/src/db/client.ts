@@ -4,9 +4,12 @@ import Database from "better-sqlite3";
 import path from "path";
 import fs from "fs";
 import * as schema from "./schema";
+import { resolveDatabaseDriver, isEdgeCompatibleDriver, getDbAdapterStatus } from "./adapter";
 
 export type Schema = typeof schema;
 export type DrizzleDb = BetterSQLite3Database<Schema>;
+export { resolveDatabaseDriver, isEdgeCompatibleDriver, getDbAdapterStatus };
+export type { DatabaseDriver, RuntimeDbEnv, AsyncDbHealthResult } from "./adapter";
 
 export interface DatabaseAdapterOptions {
   databaseUrl?: string;

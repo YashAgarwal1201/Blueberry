@@ -7,7 +7,7 @@
  */
 
 import axios from "axios";
-import crypto from "crypto";
+import { md5Hex } from "../../utils/crypto";
 
 const WIKIDATA_API_URL = "https://www.wikidata.org/w/api.php";
 const WIKIDATA_SPARQL_URL = "https://query.wikidata.org/sparql";
@@ -40,7 +40,7 @@ export interface SparqlResponse {
  */
 export function wikimediaCommonsUrl(filename: string): string {
   const normalized = filename.replace(/ /g, "_");
-  const hash = crypto.createHash("md5").update(normalized).digest("hex");
+  const hash = md5Hex(normalized);
   return `https://upload.wikimedia.org/wikipedia/commons/${hash[0]}/${hash.substring(0, 2)}/${encodeURIComponent(normalized)}`;
 }
 

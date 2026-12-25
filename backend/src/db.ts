@@ -746,16 +746,6 @@ export function pruneStaleMediaEvents(days = 30): number {
   }
 }
 
-// Automatic maintenance: prune media events older than 30 days on startup
-try {
-  const pruned = pruneStaleMediaEvents(30);
-  if (pruned > 0) {
-    console.log(`[db] Pruned ${pruned} stale media_events (> 30 days old)`);
-  }
-} catch {
-  // Ignore in environments where table was just created
-}
-
 console.log("✅ Database ready (SQLite + Drizzle ORM)");
 
 export { orm as drizzleDb, db as sqliteDb };

@@ -15,6 +15,7 @@ module.exports = {
   ],
   moduleNameMapper: {
     '^better-auth$': '<rootDir>/tests/__mocks__/better-auth.ts',
+    '^better-auth/adapters/drizzle$': '<rootDir>/tests/__mocks__/better-auth-drizzle.ts',
     '^better-auth/api$': '<rootDir>/tests/__mocks__/better-auth-api.ts',
     '^better-auth/plugins$': '<rootDir>/tests/__mocks__/better-auth-plugins.ts',
     '^better-auth/node$': '<rootDir>/tests/__mocks__/better-auth-node.ts',

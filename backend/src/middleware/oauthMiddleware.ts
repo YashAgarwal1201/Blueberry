@@ -1,4 +1,4 @@
-import crypto from "crypto";
+import { sha256Base64Url, sha256Hex } from "../utils/crypto";
 import type { MiddlewareHandler } from "hono";
 import { createLocalJWKSet, jwtVerify } from "jose";
 import db from "../db";
@@ -177,8 +177,8 @@ export function requireOAuthScope(requiredScope: string): MiddlewareHandler<AppE
       }
     } else {
       // Opaque access token: live DB lookup in oauthAccessToken
-      const shaB64u = crypto.createHash("sha256").update(token).digest("base64url");
-      const shaHex = crypto.createHash("sha256").update(token).digest("hex");
+      const shaB64u = await sha256Base64Url(token);
+      const shaHex = await sha256Hex(token);
       const row = db
         .prepare(
           `SELECT "userId", "clientId", "scopes", "resources", "expiresAt", "revoked", "refreshId"

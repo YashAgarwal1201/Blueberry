@@ -1,16 +1,13 @@
 import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin, jwt, magicLink } from "better-auth/plugins";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import db from "./db";
-import fs from "fs";
-import path from "path";
+import * as schema from "./db/schema";
+import { sha256Base64Url, sha256Hex } from "./utils/crypto";
 
-const certPath = path.join(process.cwd(), "certs", "localhost.pem");
-const keyPath = path.join(process.cwd(), "certs", "localhost-key.pem");
-const hasCerts = fs.existsSync(certPath) && fs.existsSync(keyPath);
-const defaultBaseUrl = hasCerts ? "https://localhost:8100" : "http://localhost:8100";
-const baseURL = process.env.BETTER_AUTH_URL || defaultBaseUrl;
+const baseURL = process.env.BETTER_AUTH_URL || "http://localhost:8100";
 const frontendURL =
   process.env.FRONTEND_URL?.split(",")[0]?.trim() || "http://localhost:5130";
 
@@ -22,24 +19,30 @@ if (isProduction && !process.env.BETTER_AUTH_SECRET) {
 }
 
 const envOrigins = [
-  ...(process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(",").map((u) => u.trim()) : []),
+  ...(process.env.FRONTEND_URL ? process.env.FRONTEND_URL.split(",").map((u) => u.trim()).filter(Boolean) : []),
   ...(process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL.trim()] : []),
   ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS
-    ? process.env.BETTER_AUTH_TRUSTED_ORIGINS.split(",").map((u) => u.trim())
+    ? process.env.BETTER_AUTH_TRUSTED_ORIGINS.split(",").map((u) => u.trim()).filter(Boolean)
     : []),
 ];
+
+const devTrustedOrigins = isProduction
+  ? []
+  : [
+      "http://localhost:5130",
+      "http://127.0.0.1:5130",
+      "https://localhost:5130",
+      "https://127.0.0.1:5130",
+      "http://localhost:5173",
+      "http://127.0.0.1:5173",
+      "http://localhost:80",
+      "http://localhost",
+    ];
 
 const trustedOrigins = Array.from(
   new Set([
     ...envOrigins,
-    "http://localhost:5130",
-    "http://127.0.0.1:5130",
-    "https://localhost:5130",
-    "https://127.0.0.1:5130",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:80",
-    "http://localhost",
+    ...devTrustedOrigins,
   ]),
 );
 
@@ -78,10 +81,9 @@ export const oauthBanCheckHook = createAuthMiddleware(async (ctx) => {
   if (grantType === "refresh_token" && typeof body.refresh_token === "string") {
     // Better Auth hashes refresh tokens with SHA-256 base64url or stores raw depending on config;
     // try exact lookup first, then SHA-256 hex/base64url hashes.
-    const crypto = await import("crypto");
     const raw = body.refresh_token;
-    const shaHex = crypto.createHash("sha256").update(raw).digest("hex");
-    const shaB64u = crypto.createHash("sha256").update(raw).digest("base64url");
+    const shaHex = await sha256Hex(raw);
+    const shaB64u = await sha256Base64Url(raw);
     const row = db
       .prepare(
         `SELECT "userId" FROM "oauthRefreshToken" WHERE "token" IN (?, ?, ?) LIMIT 1`,
@@ -90,9 +92,8 @@ export const oauthBanCheckHook = createAuthMiddleware(async (ctx) => {
     userId = row?.userId;
   } else if (grantType === "authorization_code" && typeof body.code === "string") {
     // Authorization codes are stored in `verification` table as JSON value containing `userId`.
-    const crypto = await import("crypto");
     const raw = body.code;
-    const shaB64u = crypto.createHash("sha256").update(raw).digest("base64url");
+    const shaB64u = await sha256Base64Url(raw);
     const row = db
       .prepare(
         `SELECT "value" FROM "verification" WHERE "identifier" IN (?, ?) LIMIT 1`,
@@ -144,7 +145,10 @@ const authorizeRateLimitMax = Number(process.env.OAUTH_AUTHORIZE_RATE_LIMIT_MAX 
 const tokenRateLimitMax = Number(process.env.OAUTH_TOKEN_RATE_LIMIT_MAX || 20);
 
 export const auth = betterAuth({
-  database: db,
+  database: drizzleAdapter(db.orm, {
+    provider: "sqlite",
+    schema,
+  }),
   baseURL,
   trustedOrigins,
   advanced: {

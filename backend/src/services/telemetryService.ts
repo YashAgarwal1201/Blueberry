@@ -1,5 +1,5 @@
 // src/services/telemetryService.ts
-import crypto from "crypto";
+import { hmacSha256Hex } from "../utils/crypto";
 import db, { mediaEvents as mediaEventsTable } from "../db";
 import type { TelemetryEventType } from "shared-types";
 
@@ -40,11 +40,11 @@ export function extractSubnet(ip?: string | null): string {
  * 2. Anonymous with device_id -> anon:HMAC(device_id + subnet)
  * 3. Fallback -> ip:HMAC(subnet)
  */
-export function resolveCompositeIdentity(
+export async function resolveCompositeIdentity(
   userId?: string | null,
   deviceId?: string | null,
   clientIp?: string | null,
-): string {
+): Promise<string> {
   if (userId && userId.trim()) {
     return `auth:${userId.trim()}`;
   }
@@ -52,19 +52,11 @@ export function resolveCompositeIdentity(
   const subnet = extractSubnet(clientIp);
 
   if (deviceId && deviceId.trim()) {
-    const hmac = crypto
-      .createHmac("sha256", TELEMETRY_SECRET)
-      .update(`${deviceId.trim()}:${subnet}`)
-      .digest("hex")
-      .slice(0, 32);
+    const hmac = (await hmacSha256Hex(TELEMETRY_SECRET, `${deviceId.trim()}:${subnet}`)).slice(0, 32);
     return `anon:${hmac}`;
   }
 
-  const fallbackHmac = crypto
-    .createHmac("sha256", TELEMETRY_SECRET)
-    .update(subnet)
-    .digest("hex")
-    .slice(0, 32);
+  const fallbackHmac = (await hmacSha256Hex(TELEMETRY_SECRET, subnet)).slice(0, 32);
   return `ip:${fallbackHmac}`;
 }
 
@@ -111,7 +103,7 @@ export async function recordTelemetryEvent(
   }
 
   // Resolve multi-tier composite identity
-  const identity = resolveCompositeIdentity(userId, deviceId, clientIp);
+  const identity = await resolveCompositeIdentity(userId, deviceId, clientIp);
   const cacheKey = `${identity}:${mediaType}:${mediaId}:${eventType}`;
   const now = Date.now();
 

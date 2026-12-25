@@ -43,14 +43,14 @@ describe("Telemetry & Behavioral Events (Phase 1)", () => {
       expect(extractSubnet("127.0.0.1")).toBe("localhost");
     });
 
-    it("prioritizes authenticated user ID over device ID and IP", () => {
-      const id = resolveCompositeIdentity("user_123", "dev_abc", "192.168.1.45");
+    it("prioritizes authenticated user ID over device ID and IP", async () => {
+      const id = await resolveCompositeIdentity("user_123", "dev_abc", "192.168.1.45");
       expect(id).toBe("auth:user_123");
     });
 
-    it("generates distinct anonymous composite identities for different devices on the same IP (Shared Wi-Fi)", () => {
-      const id1 = resolveCompositeIdentity(null, "device-laptop-1", "192.168.1.45");
-      const id2 = resolveCompositeIdentity(null, "device-phone-2", "192.168.1.45");
+    it("generates distinct anonymous composite identities for different devices on the same IP (Shared Wi-Fi)", async () => {
+      const id1 = await resolveCompositeIdentity(null, "device-laptop-1", "192.168.1.45");
+      const id2 = await resolveCompositeIdentity(null, "device-phone-2", "192.168.1.45");
 
       expect(id1.startsWith("anon:")).toBe(true);
       expect(id2.startsWith("anon:")).toBe(true);

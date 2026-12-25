@@ -13,6 +13,10 @@ services:
       - FRONTEND_URL=${FRONTEND_URL:-http://localhost:5130,http://localhost:80,http://localhost}
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:-blueberry_super_secure_production_secret_32_chars}
       - BETTER_AUTH_URL=${BETTER_AUTH_URL:-http://localhost:5130}
+      - BETTER_AUTH_TRUSTED_ORIGINS=${BETTER_AUTH_TRUSTED_ORIGINS:-}
+      - TRUSTED_PROXY_HEADERS=${TRUSTED_PROXY_HEADERS:-x-forwarded-for}
+      - OAUTH_PROVIDER_ENABLED=${OAUTH_PROVIDER_ENABLED:-false}
+      - TELEMETRY_SECRET=${TELEMETRY_SECRET:-}
       - TMDB_API_KEY=${TMDB_API_KEY:-}
       - DATABASE_URL=${DATABASE_URL:-}
     volumes:
